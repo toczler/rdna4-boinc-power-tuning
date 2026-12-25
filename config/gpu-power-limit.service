@@ -1,0 +1,14 @@
+[Unit]
+Description=Lower the power limit of an AMD GPU (sustained BOINC load)
+After=suspend.target hibernate.target
+
+[Service]
+Type=oneshot
+# PCI device ID of the card (cat /sys/class/drm/card*/device/device) and the limit in microwatts.
+# 0x7590 = Radeon RX 9060 XT, 135000000 = 135 W (default of this card: 170 W)
+Environment=DEVICE_ID=0x7590 LIMIT_UW=135000000
+ExecStart=/bin/sh -c 'for d in /sys/class/drm/card*/device; do grep -qx "$DEVICE_ID" $d/device 2>/dev/null && for h in $d/hwmon/hwmon*; do echo "$LIMIT_UW" > $h/power1_cap; done; done; exit 0'
+
+[Install]
+# multi-user: at boot; suspend/hibernate: again after resume
+WantedBy=multi-user.target suspend.target hibernate.target
